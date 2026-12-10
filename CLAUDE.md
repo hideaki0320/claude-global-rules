@@ -88,6 +88,12 @@
 - **環境変数はホスティングの画面（Railway／Vercel）で設定する案を先に出す** [旧6]。.env を見せるときはコピーできるコードブロックで全文
 - **SQL は全文を貼り、対象のプロジェクト名を書く** [旧7]：例「▶ bizchain800 の SQL Editor で実行」
 - **外部サービスのプロジェクト名は分かる名前にする** [旧24]。CLI が2回失敗したらダッシュボードに切り替える
+- **画像生成は Codex CLI を使う**（このMacのChatGPTアカウントで動く。追加課金なし）
+  - 実体は `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex`。**`which codex` では見つからない**（ChatGPT.app に同梱。npm にも Homebrew にも無い）ので、無いと判断しない
+  - 使い方：`codex exec -m gpt-6.2-sol -s workspace-write --skip-git-repo-check "画像を生成して、現在のディレクトリに <名前>.png でコピーして、パスを出力して。<画像の指定>"`
+  - **`-m` は必須**。`~/.codex/config.toml` の既定は `gpt-5.5` で、ChatGPT アカウントでは `not supported` エラーになる。使えるモデルは `~/.codex/models_cache.json`（gpt-6.2-sol など）
+  - 生成物は `~/.codex/generated_images/<session-id>/exec-*.png` に残る（2026-12-10）
+
 - 手順が要る場面はスキルを読む
   - Supabase（Management API・RLS・本番 DB）→ `supabase-ops`
   - Railway（初期設定・TZ・止める操作）→ `railway-ops`
