@@ -100,6 +100,7 @@
   - ドメイン・DNS の設計 → `domain-design`
   - メール送信の機能・設定 → `email-features`
   - cron・外部スケジューラ → `scheduler-setup`
+  - 契約書・覚書・申込書など相手に署名してもらう書面 → `contract-doc`（テキストや Markdown で作らず `.docx` で作る）
 
 ## 6. 実装の決まり
 
