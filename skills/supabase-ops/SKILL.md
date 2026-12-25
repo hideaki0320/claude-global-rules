@@ -26,6 +26,41 @@ curl -s "https://api.supabase.com/v1/projects/<REF>/database/query" -H "Authoriz
   4. だめなら、保存した値にすぐ戻す
   - 教訓：2026-08-20 yscc-ticket で `sessions_inactivity_timeout` / `mailer_otp_exp` を API で変えたら GoTrue が起動せず、認証 API が全部 503。ログインもチケット購入も約1時間50分停止。変更後に本番を確認しなかったため気づくのが遅れた
 
+## スキーマを削除するとき
+
+**`drop schema` の前に、必ず Exposed Schemas（公開スキーマ）からそのスキーマを外す。**
+順序を逆にすると PostgREST がスキーマキャッシュを作れなくなり、
+**そのプロジェクトの REST API が全部 503 になる**（`PGRST002 Could not query the database for the schema cache`）。
+public スキーマも巻き添えで止まるので、アプリ全体が落ちる。
+
+```bash
+TOKEN=$(cat ~/.config/supabase_token)
+# 1. 今の設定を保存
+curl -s "https://api.supabase.com/v1/projects/<REF>/postgrest" -H "Authorization: Bearer $TOKEN" > before.json
+# 2. db_schema から外す（残すものだけを書く）
+curl -s -X PATCH "https://api.supabase.com/v1/projects/<REF>/postgrest" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"db_schema":"public,graphql_public"}'
+# 3. 20秒ほど待ってから REST が 200 を返すか確認
+# 4. それから drop schema <名前> cascade;
+```
+
+エンドポイントは `/v1/projects/<REF>/postgrest`（`/config/postgrest` ではない。404 になる）。
+
+削除の前に必ず確認する5つ：
+
+1. コードからの参照（全リポジトリを grep。`Accept-Profile`・`schema:` の指定も）
+2. 他スキーマからの外部キー・ビュー・関数（`pg_constraint` / `pg_get_viewdef` / `pg_proc.prosrc`）
+3. 移行先に同じデータがあるか（**行数だけでなく本文の md5 ハッシュまで比べる**。
+   行数が同じでも本文が違うことがある）
+4. 全行を JSON でバックアップ（`~/アプリ開発/<案件>/_backups/` など durable な場所。scratchpad は消える）
+5. Storage バケットは `drop schema` では消えない。別物として扱う
+
+教訓：2026-12-25 e-team-ai から残骸の `elcom` スキーマを削除したとき、
+Exposed Schemas に `elcom` を残したまま drop したため、
+E-team AI 公式サイトの REST API が約2分間 503 になった。
+バックアップ・参照調査・ハッシュ照合まではやっていたが、この順序だけを見落とした。
+
 ## 本番 DB への書き込み
 
 1. UPDATE / DELETE の前に、対象レコードの SELECT 結果をローカルに JSON で保存する
